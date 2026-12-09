@@ -11,8 +11,9 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-}
+    # Localhost only. Cloudflare Tunnel on the same host publishes research.cheltope.online.
     ports:
-      - "${PORT:-8000}:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     environment:

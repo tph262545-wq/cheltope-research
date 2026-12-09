@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from backend.graph import Graph
 from backend.llm import DEFAULT_OPENROUTER_MODEL, OPENROUTER_BASE_URL
+from backend.rate_limit import client_ip, rate_limiter, server_has_llm, server_has_tavily
 from backend.report_format import append_disclaimer
 from backend.services.mongodb import MongoDBService
 from backend.services.pdf_service import PDFService
@@ -35,13 +36,23 @@ logger.setLevel(logging.INFO)
 console_handler = logging.StreamHandler()
 logger.addHandler(console_handler)
 
+def _public_app_origin() -> str:
+    return (os.getenv("PUBLIC_APP_URL") or "https://research.cheltope.online").strip().rstrip("/")
+
+
 def _parse_cors_origins() -> list[str]:
-    """Browser origins allowed to call the API. '*' keeps local development open."""
-    raw = os.getenv("CORS_ORIGINS", "*").strip()
-    if not raw or raw == "*":
+    """Browser origins allowed to call the API.
+
+    Unset CORS_ORIGINS allows PUBLIC_APP_URL (the public demo). Set CORS_ORIGINS=*
+    for local development, or a comma-separated list for extra origins.
+    """
+    raw = os.getenv("CORS_ORIGINS")
+    if raw is None or raw.strip() == "":
+        return [_public_app_origin()]
+    if raw.strip() == "*":
         return ["*"]
     origins = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
-    return origins or ["*"]
+    return origins or [_public_app_origin()]
 
 
 CORS_ORIGINS = _parse_cors_origins()
@@ -88,13 +99,46 @@ def _serve_ui() -> bool:
 async def preflight():
     return JSONResponse(content=None, status_code=200)
 
+def _credential_status() -> dict:
+    """Booleans only. Key values never leave the server."""
+    return {
+        "server_tavily": server_has_tavily(),
+        "server_llm": server_has_llm(),
+        "openrouter_configured": bool((os.getenv("OPENROUTER_API_KEY") or "").strip()),
+        "openai_configured": bool((os.getenv("OPENAI_API_KEY") or "").strip()),
+    }
+
 @app.post("/research")
-async def research(data: ResearchRequest):
+async def research(data: ResearchRequest, request: Request):
     try:
         try:
             template_id = normalize_template_id(data.report_template)
         except UnknownReportTemplate as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        tavily_key = (data.tavily_api_key or "").strip() or None
+        openrouter_key = (data.openrouter_api_key or "").strip() or None
+        if not tavily_key and not server_has_tavily():
+            raise HTTPException(
+                status_code=400,
+                detail="Add a Tavily API key, or configure TAVILY_API_KEY on the server.",
+            )
+        if not openrouter_key and not server_has_llm():
+            raise HTTPException(
+                status_code=400,
+                detail="Add an OpenRouter API key in Settings, or configure OPENROUTER_API_KEY or OPENAI_API_KEY on the server.",
+            )
+        data = data.model_copy(update={
+            "tavily_api_key": tavily_key,
+            "openrouter_api_key": openrouter_key,
+        })
+
+        allowed, limit_message = rate_limiter.allow(client_ip(request))
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": limit_message, "message": limit_message},
+            )
 
         logger.info(f"Received {template_id} research request for {data.company}")
         job_id = str(uuid.uuid4())
@@ -199,7 +243,11 @@ async def process_research(job_id: str, data: ResearchRequest, template_id: str)
 
 @app.get("/health")
 async def health():
-    return {"message": "Alive", "product": "Cheltope Company Research"}
+    return {
+        "message": "Alive",
+        "product": "Cheltope Company Research",
+        **_credential_status(),
+    }
 
 @app.get("/")
 async def ping():
@@ -216,8 +264,7 @@ async def list_templates():
 async def get_config():
     """Report which LLM credentials the server already has, without exposing them."""
     return {
-        "openrouter_configured": bool(os.getenv("OPENROUTER_API_KEY")),
-        "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
+        **_credential_status(),
         "default_model": os.getenv("OPENROUTER_MODEL") or DEFAULT_OPENROUTER_MODEL,
     }
 

@@ -99,6 +99,7 @@ function App() {
   const selectedModel = llmSettings.model || serverConfig?.default_model || 'google/gemini-3.8-flash';
   const selectedModelInfo = models.find((model) => model.id === selectedModel);
   const hasLlmProvider = !!llmSettings.openrouterApiKey.trim()
+    || !!serverConfig?.server_llm
     || !!serverConfig?.openrouter_configured
     || !!serverConfig?.openai_configured;
   // Only nag once we know the server has no key of its own
@@ -466,7 +467,7 @@ function App() {
         company_url: formattedCompanyUrl,
         industry: formData.companyIndustry || undefined,
         hq_location: formData.companyHq || undefined,
-        tavily_api_key: formData.tavilyApiKey.trim(),
+        tavily_api_key: formData.tavilyApiKey.trim() || undefined,
         openrouter_api_key: llmSettings.openrouterApiKey.trim() || undefined,
         model: selectedModel,
         report_template: submittedTemplate.id,
@@ -484,7 +485,12 @@ function App() {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const payload = await response.json().catch(() => null);
+        const detail = payload?.message || payload?.detail;
+        if (response.status === 429) {
+          throw new Error(typeof detail === "string" ? detail : "Too many research requests. Please try again later.");
+        }
+        throw new Error(typeof detail === "string" ? detail : `HTTP error! status: ${response.status}`);
       }
 
       const data = await response.json();
@@ -589,6 +595,7 @@ function App() {
           templates={templates}
           templateId={reportTemplateId}
           onTemplateChange={setReportTemplateId}
+          serverTavily={!!serverConfig?.server_tavily}
         />
 
         {/* Error Message */}

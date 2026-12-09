@@ -51,6 +51,7 @@ interface ResearchFormProps {
   templates: ReportTemplateInfo[];
   templateId: string;
   onTemplateChange: (id: string) => void;
+  serverTavily?: boolean;
 }
 
 const ResearchForm = ({
@@ -61,6 +62,7 @@ const ResearchForm = ({
   templates,
   templateId,
   onTemplateChange,
+  serverTavily = false,
 }: ResearchFormProps) => {
   const selectedTemplate = templates.find((template) => template.id === templateId) ?? templates[0];
   const templateExamples = examplesFor(selectedTemplate?.id ?? "company");
@@ -245,7 +247,12 @@ const ResearchForm = ({
             <div className="tavily-key-field">
               <div className="tavily-key-heading">
                 <label htmlFor="tavilyApiKey" className="field-label">
-                  Tavily API Key <span className="text-gray-900/70">*</span>
+                  Tavily API Key{" "}
+                  {serverTavily ? (
+                    <span className="optional-label">Optional</span>
+                  ) : (
+                    <span className="text-gray-900/70">*</span>
+                  )}
                 </label>
                 <a href="https://app.tavily.com" target="_blank" rel="noopener noreferrer" className="settings-link">
                   Get a key <ArrowUpRight size={13} />
@@ -254,14 +261,14 @@ const ResearchForm = ({
               <div className="relative">
                 <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 stroke-[#2677FF] z-10" strokeWidth={1.5} />
                 <input
-                  required
+                  required={!serverTavily}
                   id="tavilyApiKey"
                   type={isTavilyKeyVisible ? 'text' : 'password'}
                   autoComplete="off"
                   value={formData.tavilyApiKey}
                   onChange={(event) => setFormData((previous) => ({ ...previous, tavilyApiKey: event.target.value }))}
                   className={`${glassStyle.input} tavily-key-input`}
-                  placeholder="Enter your Tavily API key"
+                  placeholder={serverTavily ? "Leave blank to use the server key" : "Enter your Tavily API key"}
                 />
                 <button
                   type="button"
@@ -272,7 +279,11 @@ const ResearchForm = ({
                   {isTavilyKeyVisible ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              <p className="tavily-key-help">Used only for this research session and never stored.</p>
+              <p className="tavily-key-help">
+                {serverTavily
+                  ? "Leave this blank to use the server search key. A key typed here is used only for this session and is never stored."
+                  : "Used only for this research session and never stored."}
+              </p>
             </div>
             {/* Company Name */}
             <div className="relative group company-primary"
@@ -407,7 +418,7 @@ const ResearchForm = ({
 
           <button
             type="submit"
-            disabled={isResearching || !formData.companyName.trim() || !formData.tavilyApiKey.trim()}
+            disabled={isResearching || !formData.companyName.trim() || (!serverTavily && !formData.tavilyApiKey.trim())}
             className="research-submit"
           >
             <div className="flex items-center justify-center gap-2">

@@ -66,7 +66,8 @@ The UI connects with `VITE_API_URL` and receives updates from `GET /research/{jo
    ```env
    OPENROUTER_API_KEY=your_openrouter_key
    TAVILY_API_KEY=your_tavily_key
-   CORS_ORIGINS=*
+   # Vite runs on another origin. The public demo uses https://research.cheltope.online instead.
+   CORS_ORIGINS=http://localhost:5174
    PUBLIC_APP_URL=https://research.cheltope.online
    ```
 
@@ -148,14 +149,16 @@ curl -X POST http://localhost:8000/research \
 
 | Variable | Required | Used by |
 | --- | --- | --- |
-| `TAVILY_API_KEY` | No | Backend fallback for research and curation. Visitors can supply a key in the UI. |
+| `TAVILY_API_KEY` | No | Server search key. When set, the form can be submitted without a visitor key. |
 | `OPENROUTER_API_KEY` | No* | All LLM steps via OpenRouter. Users can supply a key in Settings instead. |
 | `OPENROUTER_MODEL` | No | Default OpenRouter model (`google/gemini-3.8-flash` if unset). |
 | `OPENAI_API_KEY` | No* | Research and editing when no OpenRouter key is available. |
 | `GEMINI_API_KEY` | No | Briefing synthesis when no OpenRouter key is available. |
 | `MONGODB_URI` | No | Job and report persistence. |
 | `MONGODB_DB` | No | MongoDB database name (`cheltope_research` if unset). |
-| `CORS_ORIGINS` | No | Comma-separated browser origins. `*` is the local default. |
+| `CORS_ORIGINS` | No | Comma-separated browser origins. Unset allows `PUBLIC_APP_URL` only. Use `*` or `http://localhost:5174` for local Vite. |
+| `RATE_LIMIT_PER_IP_HOUR` | No | Research jobs per IP per hour. Default `3`. |
+| `RATE_LIMIT_GLOBAL_DAY` | No | Research jobs per day for the whole process. Default `40`. |
 | `PUBLIC_APP_URL` | No | OpenRouter app URL. Default `https://research.cheltope.online`. |
 | `SERVE_UI` | No | Serve `ui/dist` from the API when set to `1`. |
 | `VITE_API_URL` | Yes for local dev | Frontend API origin. Empty in a same-origin production build. |

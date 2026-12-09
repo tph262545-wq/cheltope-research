@@ -1,8 +1,14 @@
+# linux/arm64 and linux/amd64: node:20-slim and python:3.11-slim are published for both.
+# Build on the ARM server itself. Do not pass --platform linux/amd64.
 # Stage 1: Build Frontend
 FROM node:20-slim AS frontend-builder
 WORKDIR /app/ui
 COPY ui/package*.json ./
-RUN npm install
+# Cap Node's heap so `npm ci` and Vite can finish on a 2 GB host.
+ENV NODE_OPTIONS=--max-old-space-size=768
+ENV NPM_CONFIG_AUDIT=false
+ENV NPM_CONFIG_FUND=false
+RUN npm ci --no-audit --no-fund
 COPY ui/ ./
 # Empty VITE_API_URL makes the built UI call the API on the same origin.
 ARG VITE_API_URL=
@@ -10,7 +16,9 @@ ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
 # Stage 2: Build Backend
+# Copy from the frontend stage first so BuildKit does not run both installs at once.
 FROM python:3.11-slim AS backend-builder
+COPY --from=frontend-builder /app/ui/package.json /tmp/ui-package.json
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
