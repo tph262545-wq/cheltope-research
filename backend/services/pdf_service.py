@@ -3,6 +3,7 @@ import logging
 import os
 import re
 
+from backend.report_format import append_disclaimer
 from backend.utils.utils import generate_pdf_from_md
 
 logger = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ class PDFService:
                 if first_line.startswith('# '):
                     company_name = first_line[2:].strip()
                 else:
-                    company_name = "Company Research"
+                    company_name = "Cheltope Research"
             
             # Generate the output filename
             pdf_filename = self._generate_pdf_filename(company_name)
@@ -51,7 +52,7 @@ class PDFService:
             pdf_buffer = io.BytesIO()
             
             # Generate the PDF directly to the buffer
-            generate_pdf_from_md(markdown_content, pdf_buffer)
+            generate_pdf_from_md(append_disclaimer(markdown_content), pdf_buffer)
             
             # Reset buffer position to start
             pdf_buffer.seek(0)

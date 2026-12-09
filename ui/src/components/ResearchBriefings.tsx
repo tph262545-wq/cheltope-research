@@ -10,13 +10,22 @@ type BriefingStatus = {
 
 interface ResearchBriefingsProps {
   briefingStatus: BriefingStatus;
+  sections?: Array<{ key: keyof BriefingStatus; label: string }>;
   isExpanded: boolean;
   onToggleExpand: () => void;
   isResetting: boolean;
 }
 
+const DEFAULT_SECTIONS: Array<{ key: keyof BriefingStatus; label: string }> = [
+  { key: 'company', label: 'Company' },
+  { key: 'industry', label: 'Industry' },
+  { key: 'financial', label: 'Financial' },
+  { key: 'news', label: 'News' },
+];
+
 const ResearchBriefings = ({
   briefingStatus,
+  sections = DEFAULT_SECTIONS,
   isExpanded,
   onToggleExpand,
   isResetting
@@ -47,7 +56,7 @@ const ResearchBriefings = ({
         isExpanded ? 'mt-6 max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'
       }`}>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 px-1">
-          {['company', 'industry', 'financial', 'news'].map((category) => (
+          {sections.map(({ key: category, label }) => (
             <div 
               key={category} 
               className={`backdrop-filter backdrop-blur-lg bg-white/80 shadow-sm rounded-lg p-4 transition-all duration-500 ease-in-out relative ${
@@ -69,7 +78,7 @@ const ResearchBriefings = ({
                   briefingStatus[category as keyof BriefingStatus]
                     ? 'text-[#2677FF]'
                     : 'text-gray-700 group-hover:text-gray-900'
-                }`}>{category}</h3>
+                }`}>{label}</h3>
                 {briefingStatus[category as keyof BriefingStatus] ? (
                   <CheckCircle2 className="h-4 w-4 text-[#2677FF] transition-all duration-300" />
                 ) : (

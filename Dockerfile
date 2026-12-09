@@ -4,6 +4,9 @@ WORKDIR /app/ui
 COPY ui/package*.json ./
 RUN npm install
 COPY ui/ ./
+# Empty VITE_API_URL makes the built UI call the API on the same origin.
+ARG VITE_API_URL=
+ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
 # Stage 2: Build Backend
@@ -19,22 +22,25 @@ WORKDIR /app
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy backend
 COPY --from=backend-builder /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
 COPY backend/ ./backend/
 COPY application.py .
+COPY LICENSE NOTICE ./
 
 # Copy frontend build
 COPY --from=frontend-builder /app/ui/dist/ ./ui/dist/
 
 # Create reports directory
-RUN mkdir -p reports
+RUN mkdir -p reports pdfs
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1
 ENV PORT=8000
+ENV SERVE_UI=1
 
 # Expose the port
 EXPOSE 8000
@@ -45,4 +51,4 @@ RUN chown -R appuser:appuser /app
 USER appuser
 
 # Start command
-CMD ["python", "-m", "uvicorn", "application:app", "--host", "0.0.0.0", "--port", "8000"] 
+CMD ["sh", "-c", "python -m uvicorn application:app --host 0.0.0.0 --port ${PORT:-8000}"] 

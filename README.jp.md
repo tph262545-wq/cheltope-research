@@ -1,10 +1,12 @@
- [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.md)
-[![zh](https://img.shields.io/badge/lang-zh-green.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.zh.md)
-[![fr](https://img.shields.io/badge/lang-fr-blue.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.fr.md)
-[![es](https://img.shields.io/badge/lang-es-yellow.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.es.md)
-[![jp](https://img.shields.io/badge/lang-jp-orange.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.jp.md)
-[![kr](https://img.shields.io/badge/lang-ko-purple.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.kr.md)
+ [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.md)
+[![zh](https://img.shields.io/badge/lang-zh-green.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.zh.md)
+[![fr](https://img.shields.io/badge/lang-fr-blue.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.fr.md)
+[![es](https://img.shields.io/badge/lang-es-yellow.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.es.md)
+[![jp](https://img.shields.io/badge/lang-jp-orange.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.jp.md)
+[![kr](https://img.shields.io/badge/lang-ko-purple.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.kr.md)
 
+
+> **Cheltope Company Research.** This checkout is Cheltope's deployment of the upstream project. Product documentation is in [README.md](README.md). The upstream project's hosted demo is not this product.
 
 # 企業調査エージェント 🔍
 
@@ -12,7 +14,7 @@
 
 包括的な企業調査レポートを生成するマルチエージェントツール。このプラットフォームは、AIエージェントのパイプラインを使用して、あらゆる企業に関する情報を収集、整理、統合します。
 
-✨オンラインで試してみてください！ https://companyresearcher.tavily.com ✨
+✨オンラインで試してみてください！ https://research.cheltope.online ✨
 
 https://github.com/user-attachments/assets/0e373146-26a7-4391-b973-224ded3182a9
 
@@ -106,8 +108,8 @@ https://github.com/user-attachments/assets/0e373146-26a7-4391-b973-224ded3182a9
 
 1. リポジトリをクローン：
 ```bash
-git clone https://github.com/guy-hartstein/company-research-agent.git
-cd company-research-agent
+git clone https://github.com/tph262545-wq/cheltope-research.git
+cd cheltope-research
 ```
 
 2. セットアップスクリプトを実行可能にして実行：
@@ -145,8 +147,8 @@ chmod +x setup.sh
 
 1. リポジトリをクローン：
 ```bash
-git clone https://github.com/guy-hartstein/company-research-agent.git
-cd company-research-agent
+git clone https://github.com/tph262545-wq/cheltope-research.git
+cd cheltope-research
 ```
 
 2. バックエンド依存関係をインストール：
@@ -217,8 +219,8 @@ VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 
 1. リポジトリをクローン：
 ```bash
-git clone https://github.com/guy-hartstein/company-research-agent.git
-cd company-research-agent
+git clone https://github.com/tph262545-wq/cheltope-research.git
+cd cheltope-research
 ```
 
 2. **環境変数の設定**：
@@ -362,13 +364,3 @@ npm run dev
 
 - 検索APIを提供する[Tavily](https://tavily.com/)
 - その他すべてのオープンソースライブラリとその貢献者
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=guy-hartstein%2Fcompany-research-agent&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=guy-hartstein/company-research-agent&type=date&theme=dark&legend=top-left&sealed_token=rVZ57B-p9qQLLTRRBDp35rtvlnI4AXK1HGSdEKraUS5xKABI__fDDwbOQ4DFxHDbSg5kT5whU7PRExyQTS9q2w-f_eICUpXxRSnQc9iUyggTJ3DFpFLrB6BrvfoLkprVCxCQhFyO6So8KZJ24DxC0_7OPdgg5jK3JPyXYmbRa8Zt91A-g90ua2UgtvBA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=guy-hartstein/company-research-agent&type=date&legend=top-left&sealed_token=rVZ57B-p9qQLLTRRBDp35rtvlnI4AXK1HGSdEKraUS5xKABI__fDDwbOQ4DFxHDbSg5kT5whU7PRExyQTS9q2w-f_eICUpXxRSnQc9iUyggTJ3DFpFLrB6BrvfoLkprVCxCQhFyO6So8KZJ24DxC0_7OPdgg5jK3JPyXYmbRa8Zt91A-g90ua2UgtvBA" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=guy-hartstein/company-research-agent&type=date&legend=top-left&sealed_token=rVZ57B-p9qQLLTRRBDp35rtvlnI4AXK1HGSdEKraUS5xKABI__fDDwbOQ4DFxHDbSg5kT5whU7PRExyQTS9q2w-f_eICUpXxRSnQc9iUyggTJ3DFpFLrB6BrvfoLkprVCxCQhFyO6So8KZJ24DxC0_7OPdgg5jK3JPyXYmbRa8Zt91A-g90ua2UgtvBA" />
- </picture>
-</a>

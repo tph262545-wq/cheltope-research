@@ -11,7 +11,7 @@ from ...classes import ResearchState
 from ...classes.state import job_status
 from ...llm import LLMConfig, create_llm
 from ...utils.references import clean_title
-from ...prompts import QUERY_FORMAT_GUIDELINES
+from ...templates import get_template, section_for_analyst
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,13 @@ class BaseResearcher:
         self.tavily_client = AsyncTavilyClient(api_key=tavily_key)
         self.llm = create_llm("research", llm_config, streaming=True)
         self.analyst_type = "base_researcher"
+        self._search_topic = "general"
+
+    def prepare_research(self, state: Dict) -> str:
+        """Choose the template prompt and Tavily topic for this analyst."""
+        section = section_for_analyst(state, self.analyst_type)
+        self._search_topic = section.search_topic
+        return section.query_prompt
 
     @property
     def analyst_type(self) -> str:
@@ -50,9 +57,10 @@ class BaseResearcher:
         try:
             logger.info(f"Generating queries for {company} as {self.analyst_type}, job_id={job_id}")
             
+            template = get_template(state.get("report_template"))
             # Create prompt template using LangChain
             query_prompt = ChatPromptTemplate.from_messages([
-                ("system", "You are researching {company}, a company in the {industry} industry, headquartered in {hq_location}."),
+                ("system", template.query_system),
                 ("user", """Researching {company} in {year}, as of {date}.
 {task_prompt}
 {format_guidelines}""")
@@ -73,7 +81,7 @@ class BaseResearcher:
                 "year": current_year,
                 "date": datetime.now().strftime("%B %d, %Y"),
                 "task_prompt": prompt,
-                "format_guidelines": QUERY_FORMAT_GUIDELINES.format(company=company)
+                "format_guidelines": template.query_guidelines.format(company=company)
             }):
                 current_query += chunk.content
                 
@@ -160,12 +168,13 @@ class BaseResearcher:
             "max_results": 3
         }
         
-        topic_map = {
-            "news_analyzer": "news",
-            "financial_analyzer": "finance"
-        }
-        
-        if topic := topic_map.get(self.analyst_type):
+        topic = getattr(self, "_search_topic", None)
+        if not topic:
+            topic = {
+                "news_analyzer": "news",
+                "financial_analyzer": "finance",
+            }.get(self.analyst_type)
+        if topic and topic != "general":
             params["topic"] = topic
             
         return params

@@ -1,0 +1,19 @@
+Cheltope Company Research
+https://cheltope.online
+https://research.cheltope.online
+
+This software is a modified distribution of Company Research Agent
+by guy-hartstein:
+
+https://github.com/guy-hartstein/company-research-agent
+
+The original work is licensed under the Apache License, Version 2.0.
+The LICENSE file in this repository is that license and is unchanged.
+
+Modifications by Cheltope:
+
+- Product branding as Cheltope Company Research
+- Report templates for an earnings and filings review, a macro and sector
+  overview, and crypto project due diligence
+- An investment-advice disclaimer in the interface and in generated reports
+- Deployment configuration for research.cheltope.online

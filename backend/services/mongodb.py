@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from typing import Any, Dict, Optional
 
@@ -14,7 +15,7 @@ class MongoDBService:
             retryWrites=True,
             w='majority'
         )
-        self.db = self.client.get_database('tavily_research')
+        self.db = self.client.get_database(os.getenv("MONGODB_DB", "cheltope_research"))
         self.jobs = self.db.jobs
         self.reports = self.db.reports
 

@@ -3,13 +3,41 @@ import { ArrowUpRight, Building2, Eye, EyeOff, Factory, Globe, KeyRound, Loader2
 import LocationInput from './LocationInput';
 import ExamplePopup, { EXAMPLE_COMPANIES } from './ExamplePopup';
 import type { ExampleCompany } from './ExamplePopup';
+import type { ReportTemplateInfo } from '../templates';
 
-interface FormData {
+interface FormFields {
   companyName: string;
   companyUrl: string;
   companyHq: string;
   companyIndustry: string;
   tavilyApiKey: string;
+}
+
+interface FormData extends FormFields {
+  reportTemplate: string;
+}
+
+const EARNINGS_EXAMPLES = EXAMPLE_COMPANIES.filter((company) =>
+  ["Apple", "Microsoft", "Nvidia", "Amazon", "Tesla", "Google"].includes(company.name)
+);
+
+const MACRO_EXAMPLES: ExampleCompany[] = [
+  { name: "US semiconductors", url: "", hq: "United States", industry: "Semiconductors", logo: false },
+  { name: "Global payments", url: "", hq: "Global", industry: "Payments", logo: false },
+  { name: "Southeast Asia digital banking", url: "", hq: "Southeast Asia", industry: "Banking", logo: false },
+];
+
+const CRYPTO_EXAMPLES: ExampleCompany[] = [
+  { name: "Ethereum", url: "ethereum.org", hq: "Global", industry: "Smart contract platform", logo: false },
+  { name: "Solana", url: "solana.com", hq: "Global", industry: "Smart contract platform", logo: false },
+  { name: "Uniswap", url: "uniswap.org", hq: "Global", industry: "Decentralized exchange", logo: false },
+];
+
+function examplesFor(templateId: string): ExampleCompany[] {
+  if (templateId === "earnings") return EARNINGS_EXAMPLES;
+  if (templateId === "macro") return MACRO_EXAMPLES;
+  if (templateId === "crypto") return CRYPTO_EXAMPLES;
+  return EXAMPLE_COMPANIES;
 }
 
 interface ResearchFormProps {
@@ -20,15 +48,23 @@ interface ResearchFormProps {
     input: string;
   };
   loaderColor: string;
+  templates: ReportTemplateInfo[];
+  templateId: string;
+  onTemplateChange: (id: string) => void;
 }
 
 const ResearchForm = ({
   onSubmit,
   isResearching,
   glassStyle,
-  loaderColor
+  loaderColor,
+  templates,
+  templateId,
+  onTemplateChange,
 }: ResearchFormProps) => {
-  const [formData, setFormData] = useState<FormData>({
+  const selectedTemplate = templates.find((template) => template.id === templateId) ?? templates[0];
+  const templateExamples = examplesFor(selectedTemplate?.id ?? "company");
+  const [formData, setFormData] = useState<FormFields>({
     companyName: "",
     companyUrl: "",
     companyHq: "",
@@ -94,10 +130,16 @@ const ResearchForm = ({
     cancelExamplesClose();
     setIsExamplesClosing(false);
     if (!isResearching && !examplesOpen) {
-      setSuggestedExamples([...EXAMPLE_COMPANIES].sort(() => Math.random() - 0.5).slice(0, 8));
+      const pool = examplesFor(templateId);
+      setSuggestedExamples([...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(8, pool.length)));
       setExamplesOpen(true);
     }
   };
+
+  useEffect(() => {
+    setExamplesOpen(false);
+    setSuggestedExamples([]);
+  }, [templateId]);
 
   useEffect(() => {
     const dismissOutside = (event: PointerEvent) => {
@@ -113,7 +155,7 @@ const ResearchForm = ({
   }, []);
 
   const matchingExamples = formData.companyName.trim()
-    ? EXAMPLE_COMPANIES.filter(company => company.name.toLowerCase().includes(formData.companyName.toLowerCase().trim()))
+    ? templateExamples.filter(company => company.name.toLowerCase().includes(formData.companyName.toLowerCase().trim()))
     : suggestedExamples;
 
   // Animation states
@@ -155,7 +197,7 @@ const ResearchForm = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(formData);
+    await onSubmit({ ...formData, reportTemplate: templateId });
   };
   
   const fillExampleData = (example: ExampleCompany, startResearch = true) => {
@@ -166,6 +208,7 @@ const ResearchForm = ({
       companyHq: example.hq,
       companyIndustry: example.industry,
       tavilyApiKey: formData.tavilyApiKey,
+      reportTemplate: templateId,
     };
     cancelExamplesClose();
     setFormData(newFormData);
@@ -180,6 +223,25 @@ const ResearchForm = ({
       <div className={`${glassStyle.card} research-form`}>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-6">
+            <fieldset className="template-picker">
+              <legend className="field-label">Report template</legend>
+              <div className="template-grid" role="listbox" aria-label="Report template">
+                {templates.map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    role="option"
+                    aria-selected={template.id === templateId}
+                    className="template-option"
+                    onClick={() => onTemplateChange(template.id)}
+                    disabled={isResearching}
+                  >
+                    <strong>{template.label}</strong>
+                    <span>{template.description}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <div className="tavily-key-field">
               <div className="tavily-key-heading">
                 <label htmlFor="tavilyApiKey" className="field-label">
@@ -221,7 +283,7 @@ const ResearchForm = ({
                 htmlFor="companyName"
                 className="field-label"
               >
-                Company Name <span className="text-gray-900/70">*</span>
+                {selectedTemplate?.subjectLabel ?? "Company Name"} <span className="text-gray-900/70">*</span>
               </label>
               <div className="relative">
                 <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 stroke-[#2677FF] transition-all duration-200 group-hover:stroke-[#8FBCFA] z-10" strokeWidth={1.5} />
@@ -241,7 +303,7 @@ const ResearchForm = ({
                     setFormData((prev) => ({ ...prev, companyName: e.target.value }));
                   }}
                   className={`${glassStyle.input} company-name-input`}
-                  placeholder="Which company would you like to research?"
+                  placeholder={selectedTemplate?.subjectPlaceholder ?? "Which company would you like to research?"}
                 />
               </div>
               {examplesOpen && !isResearching && matchingExamples.length > 0 && (
@@ -252,11 +314,13 @@ const ResearchForm = ({
                   onMouseEnter={handleCompanyPickerEnter}
                   onMouseLeave={handleCompanyPickerLeave}
                 >
-                  <p className="company-options-label">Choose an example company</p>
+                  <p className="company-options-label">Choose an example</p>
                   <div className="company-options-grid">
                     {matchingExamples.map(company => (
                       <button type="button" key={company.name} className="company-option" onClick={() => fillExampleData(company, false)}>
-                        <img src={`/company-logos/${company.name.toLowerCase()}.png`} alt="" width="24" height="24" className="company-logo" />
+                        {company.logo !== false && (
+                          <img src={`/company-logos/${company.name.toLowerCase()}.png`} alt="" width="24" height="24" className="company-logo" />
+                        )}
                         <span><strong>{company.name}</strong></span>
                       </button>
                     ))}
@@ -272,7 +336,7 @@ const ResearchForm = ({
                 htmlFor="companyUrl"
                 className="field-label"
               >
-                Company URL <span className="optional-label">Optional</span>
+                {selectedTemplate?.urlLabel ?? "Company URL"} <span className="optional-label">Optional</span>
               </label>
               <div className="relative">
                 <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 stroke-[#2677FF] transition-all duration-200 group-hover:stroke-[#8FBCFA] z-10" strokeWidth={1.5} />
@@ -287,7 +351,7 @@ const ResearchForm = ({
                     }))
                   }
                   className={`${glassStyle.input}`}
-                  placeholder="example.com"
+                  placeholder={selectedTemplate?.urlPlaceholder ?? "example.com"}
                 />
               </div>
             </div>
@@ -298,7 +362,7 @@ const ResearchForm = ({
                 htmlFor="companyHq"
                 className="field-label"
               >
-                Company HQ <span className="optional-label">Optional</span>
+                {selectedTemplate?.locationLabel ?? "Company HQ"} <span className="optional-label">Optional</span>
               </label>
               <LocationInput
                 value={formData.companyHq}
@@ -309,6 +373,7 @@ const ResearchForm = ({
                   }))
                 }
                 className={`${glassStyle.input}`}
+                placeholder={selectedTemplate?.locationPlaceholder ?? "City, Country"}
               />
             </div>
 
@@ -318,7 +383,7 @@ const ResearchForm = ({
                 htmlFor="companyIndustry"
                 className="field-label"
               >
-                Company Industry <span className="optional-label">Optional</span>
+                {selectedTemplate?.industryLabel ?? "Company Industry"} <span className="optional-label">Optional</span>
               </label>
               <div className="relative">
                 <Factory className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 stroke-[#2677FF] transition-all duration-200 group-hover:stroke-[#8FBCFA] z-10" strokeWidth={1.5} />
@@ -333,7 +398,7 @@ const ResearchForm = ({
                     }))
                   }
                   className={`${glassStyle.input}`}
-                  placeholder="e.g. Technology, Healthcare"
+                  placeholder={selectedTemplate?.industryPlaceholder ?? "e.g. Technology, Healthcare"}
                 />
               </div>
             </div>
@@ -364,6 +429,8 @@ const ResearchForm = ({
       {/* Example Suggestion */}
       <ExamplePopup
         visible={showExampleSuggestion && !isResearching}
+        examples={templateId === "company" ? EXAMPLE_COMPANIES.slice(0, 8) : templateExamples}
+        hint={templateId === "company" || templateId === "earnings" ? "Try researching" : "Try an example"}
         onExampleSelect={(example) => fillExampleData(example)}
       />
 

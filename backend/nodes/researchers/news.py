@@ -4,7 +4,6 @@ from typing import Any
 from langchain_core.messages import AIMessage
 
 from ...classes import ResearchState
-from ...prompts import NEWS_SCANNER_QUERY_PROMPT
 from ...llm import LLMConfig
 from .base import BaseResearcher
 
@@ -19,8 +18,9 @@ class NewsScanner(BaseResearcher):
         company = state.get('company', 'Unknown Company')
         
         # Generate search queries and yield events
+        prompt = self.prepare_research(state)
         queries = []
-        async for event in self.generate_queries(state, NEWS_SCANNER_QUERY_PROMPT):
+        async for event in self.generate_queries(state, prompt):
             yield event
             if event.get("type") == "queries_complete":
                 queries = event.get("queries", [])

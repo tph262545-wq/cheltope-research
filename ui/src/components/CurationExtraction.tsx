@@ -7,14 +7,23 @@ const CountUp = ({ value }: { value: number }) => <>{useCountUp(value)}</>;
 
 interface CurationExtractionProps {
   enrichmentCounts: EnrichmentCounts | undefined;
+  sections?: Array<{ key: keyof EnrichmentCounts; label: string }>;
   isExpanded: boolean;
   onToggleExpand: () => void;
   isResetting: boolean;
   loaderColor: string;
 }
 
+const DEFAULT_SECTIONS: Array<{ key: keyof EnrichmentCounts; label: string }> = [
+  { key: 'company', label: 'Company' },
+  { key: 'industry', label: 'Industry' },
+  { key: 'financial', label: 'Financial' },
+  { key: 'news', label: 'News' },
+];
+
 const CurationExtraction = ({
   enrichmentCounts,
+  sections = DEFAULT_SECTIONS,
   isExpanded,
   onToggleExpand,
   isResetting,
@@ -46,11 +55,11 @@ const CurationExtraction = ({
         isExpanded ? 'mt-4 max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'
       }`}>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {['company', 'industry', 'financial', 'news'].map((category) => {
-            const counts = enrichmentCounts?.[category as keyof EnrichmentCounts];
+          {sections.map(({ key: category, label }) => {
+            const counts = enrichmentCounts?.[category];
             return (
               <div key={category} className="backdrop-blur-2xl bg-white/95 border border-gray-200/50 rounded-xl p-3 shadow-none">
-                <h3 className="text-sm font-medium text-gray-700 mb-2 capitalize">{category}</h3>
+                <h3 className="text-sm font-medium text-gray-700 mb-2">{label}</h3>
                 <div className="text-gray-900">
                   <div className="text-2xl font-bold mb-1">
                     {counts ? (

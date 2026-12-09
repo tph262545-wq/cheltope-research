@@ -18,12 +18,13 @@ from .nodes.researchers import (
     IndustryAnalyzer,
     NewsScanner,
 )
+from .templates import normalize_template_id
 
 logger = logging.getLogger(__name__)
 
 class Graph:
     def __init__(self, company=None, url=None, hq_location=None, industry=None, job_id=None, tavily_api_key=None,
-                 openrouter_api_key=None, model=None):
+                 openrouter_api_key=None, model=None, report_template=None):
         self.tavily_api_key = tavily_api_key
         self.llm_config = LLMConfig.resolve(openrouter_api_key, model)
         # Initialize InputState
@@ -33,6 +34,7 @@ class Graph:
             hq_location=hq_location,
             industry=industry,
             job_id=job_id,
+            report_template=normalize_template_id(report_template),
             messages=[
                 SystemMessage(content="Expert researcher starting investigation")
             ]

@@ -1,9 +1,11 @@
- [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.md)
-[![zh](https://img.shields.io/badge/lang-zh-green.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.zh.md)
-[![fr](https://img.shields.io/badge/lang-fr-blue.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.fr.md)
-[![es](https://img.shields.io/badge/lang-es-yellow.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.es.md)
-[![jp](https://img.shields.io/badge/lang-jp-orange.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.jp.md)
-[![kr](https://img.shields.io/badge/lang-ko-purple.svg)](https://github.com/guy-hartstein/company-research-agent/blob/main/README.kr.md)
+ [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.md)
+[![zh](https://img.shields.io/badge/lang-zh-green.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.zh.md)
+[![fr](https://img.shields.io/badge/lang-fr-blue.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.fr.md)
+[![es](https://img.shields.io/badge/lang-es-yellow.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.es.md)
+[![jp](https://img.shields.io/badge/lang-jp-orange.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.jp.md)
+[![kr](https://img.shields.io/badge/lang-ko-purple.svg)](https://github.com/tph262545-wq/cheltope-research/blob/main/README.kr.md)
+
+> **Cheltope Company Research.** This checkout is Cheltope's deployment of the upstream project. Product documentation is in [README.md](README.md). The upstream project's hosted demo is not this product.
 
 # Investigador de Empresas 🔍
 
@@ -11,7 +13,7 @@
 
 Una herramienta multi-agente que genera informes de investigación exhaustivos sobre empresas. La plataforma utiliza un sistema de agentes de IA para recopilar, seleccionar y sintetizar información sobre cualquier empresa.
 
-✨¡Pruébalo en línea! https://companyresearcher.tavily.com ✨
+✨¡Pruébalo en línea! https://research.cheltope.online ✨
 
 https://github.com/user-attachments/assets/0e373146-26a7-4391-b973-224ded3182a9
 
@@ -105,8 +107,8 @@ La forma más sencilla de comenzar es utilizando el script de instalación, que 
 
 1. Clonar el repositorio:
 ```bash
-git clone https://github.com/guy-hartstein/company-research-agent.git
-cd company-research-agent
+git clone https://github.com/tph262545-wq/cheltope-research.git
+cd cheltope-research
 ```
 
 2. Hacer que el script de instalación sea ejecutable y ejecutarlo:
@@ -144,8 +146,8 @@ Si prefieres realizar la instalación manualmente, sigue estos pasos:
 
 1. Clonar el repositorio:
 ```bash
-git clone https://github.com/guy-hartstein/company-research-agent.git
-cd company-research-agent
+git clone https://github.com/tph262545-wq/cheltope-research.git
+cd cheltope-research
 ```
 
 2. Instalar dependencias de backend:
@@ -216,8 +218,8 @@ La aplicación puede ejecutarse utilizando Docker y Docker Compose:
 
 1. Clonar el repositorio:
 ```bash
-git clone https://github.com/guy-hartstein/company-research-agent.git
-cd company-research-agent
+git clone https://github.com/tph262545-wq/cheltope-research.git
+cd cheltope-research
 ```
 
 2. **Configurar Variables de Entorno**:
@@ -361,13 +363,3 @@ Este proyecto está licenciado bajo la Licencia Apache 2.0 - consulta el archivo
 
 - [Tavily](https://tavily.com/) por la API de investigación
 - Todas las demás bibliotecas de código abierto y sus contribuyentes
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=guy-hartstein%2Fcompany-research-agent&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=guy-hartstein/company-research-agent&type=date&theme=dark&legend=top-left&sealed_token=rVZ57B-p9qQLLTRRBDp35rtvlnI4AXK1HGSdEKraUS5xKABI__fDDwbOQ4DFxHDbSg5kT5whU7PRExyQTS9q2w-f_eICUpXxRSnQc9iUyggTJ3DFpFLrB6BrvfoLkprVCxCQhFyO6So8KZJ24DxC0_7OPdgg5jK3JPyXYmbRa8Zt91A-g90ua2UgtvBA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=guy-hartstein/company-research-agent&type=date&legend=top-left&sealed_token=rVZ57B-p9qQLLTRRBDp35rtvlnI4AXK1HGSdEKraUS5xKABI__fDDwbOQ4DFxHDbSg5kT5whU7PRExyQTS9q2w-f_eICUpXxRSnQc9iUyggTJ3DFpFLrB6BrvfoLkprVCxCQhFyO6So8KZJ24DxC0_7OPdgg5jK3JPyXYmbRa8Zt91A-g90ua2UgtvBA" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=guy-hartstein/company-research-agent&type=date&legend=top-left&sealed_token=rVZ57B-p9qQLLTRRBDp35rtvlnI4AXK1HGSdEKraUS5xKABI__fDDwbOQ4DFxHDbSg5kT5whU7PRExyQTS9q2w-f_eICUpXxRSnQc9iUyggTJ3DFpFLrB6BrvfoLkprVCxCQhFyO6So8KZJ24DxC0_7OPdgg5jK3JPyXYmbRa8Zt91A-g90ua2UgtvBA" />
- </picture>
-</a>

@@ -8,13 +8,8 @@ from langchain_core.output_parsers import StrOutputParser
 from ..classes import ResearchState
 from ..classes.state import job_status
 from ..llm import LLMConfig, create_llm
-from ..prompts import (
-    COMPANY_BRIEFING_PROMPT,
-    INDUSTRY_BRIEFING_PROMPT,
-    FINANCIAL_BRIEFING_PROMPT,
-    NEWS_BRIEFING_PROMPT,
-    BRIEFING_ANALYSIS_INSTRUCTION
-)
+from ..prompts import BRIEFING_ANALYSIS_INSTRUCTION
+from ..templates import get_template
 
 logger = logging.getLogger(__name__)
 
@@ -25,16 +20,16 @@ class Briefing:
         self.max_doc_length = 8000  # Maximum document content length
         self.llm = create_llm("briefing", llm_config)
 
-    def _get_category_prompt(self, category: str) -> str:
-        """Get the category-specific prompt template"""
-        prompts = {
-            'company': COMPANY_BRIEFING_PROMPT,
-            'industry': INDUSTRY_BRIEFING_PROMPT,
-            'financial': FINANCIAL_BRIEFING_PROMPT,
-            'news': NEWS_BRIEFING_PROMPT,
-        }
-        return prompts.get(category, 
-                          "Create a focused, informative and insightful research briefing on the company: {company} in the {industry} industry based on the provided documents.")
+    def _get_category_prompt(self, category: str, context: Dict[str, Any]) -> str:
+        """Get the category-specific prompt template for the selected report template."""
+        template = get_template(context.get("report_template"))
+        try:
+            return template.section(category).briefing_prompt
+        except KeyError:
+            return (
+                "Create a focused, informative and insightful research briefing on "
+                "{company} in the {industry} industry based on the provided documents."
+            )
     
     def _prepare_documents(self, docs: Union[Dict[str, Any], List[Dict[str, Any]]]) -> str:
         """Prepare and format documents for briefing generation"""
@@ -100,7 +95,7 @@ class Briefing:
         yield event
 
         # Get category-specific prompt and prepare documents
-        category_prompt = self._get_category_prompt(category).format(
+        category_prompt = self._get_category_prompt(category, context).format(
             company=company, industry=industry, hq_location=hq_location
         )
         formatted_docs = self._prepare_documents(docs)
@@ -160,7 +155,8 @@ class Briefing:
             "company": company,
             "industry": state.get('industry', 'Unknown'),
             "hq_location": state.get('hq_location', 'Unknown'),
-            "job_id": state.get('job_id')
+            "job_id": state.get('job_id'),
+            "report_template": state.get('report_template'),
         }
         
         # Mapping of curated data fields to briefing categories

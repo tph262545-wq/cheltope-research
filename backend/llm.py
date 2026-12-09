@@ -55,8 +55,8 @@ def create_llm(role: Role, config: LLMConfig | None = None, *, streaming: bool =
             api_key=config.openrouter_api_key,
             base_url=OPENROUTER_BASE_URL,
             default_headers={
-                "HTTP-Referer": "https://github.com/guy-hartstein/company-research-agent",
-                "X-Title": "Company Research Agent",
+                "HTTP-Referer": os.getenv("PUBLIC_APP_URL", "https://research.cheltope.online"),
+                "X-Title": "Cheltope Company Research",
             },
         )
 

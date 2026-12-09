@@ -47,6 +47,8 @@ reports/*
 .langgraph/
 .elasticbeanstalk/
 README.md
-LICENSE
 *.md
+# Ship the Apache license and NOTICE with the image.
+!LICENSE
+!NOTICE
 *.log 

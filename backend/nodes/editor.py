@@ -9,12 +9,12 @@ from ..classes import ResearchState
 from ..classes.state import job_status
 from ..llm import LLMConfig, create_llm
 from ..utils.references import format_references_section
-from ..prompts import (
-    EDITOR_SYSTEM_MESSAGE,
-    COMPILE_CONTENT_PROMPT,
-    CONTENT_SWEEP_SYSTEM_MESSAGE,
-    CONTENT_SWEEP_PROMPT
+from ..report_format import (
+    append_disclaimer,
+    render_structured_report,
+    report_has_required_sections,
 )
+from ..templates import get_template
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,8 @@ class Editor:
     def __init__(self, llm_config: LLMConfig | None = None) -> None:
         self.llm = create_llm("editor", llm_config, streaming=True)
         
+        self.template = get_template(None)
+        self._reference_text = ""
         # Initialize context dictionary
         self.context = {
             "company": "Unknown Company",
@@ -37,6 +39,7 @@ class Editor:
         job_id = state.get('job_id')
         
         # Update context with values from state
+        self.template = get_template(state.get('report_template'))
         self.context = {
             "company": company,
             "industry": state.get('industry', 'Unknown'),
@@ -118,6 +121,20 @@ class Editor:
                     final_report = event
             
             final_report = final_report or edited_report or ""
+            if final_report.strip():
+                if report_has_required_sections(final_report, self.template):
+                    final_report = append_disclaimer(final_report)
+                else:
+                    logger.warning(
+                        "Compiled report is missing %s sections; using the structured fallback",
+                        self.template.id,
+                    )
+                    final_report = render_structured_report(
+                        self.context["company"],
+                        self.template,
+                        briefings,
+                        getattr(self, "_reference_text", ""),
+                    )
             
             logger.info(f"Final report compiled with {len(final_report)} characters")
             if not final_report.strip():
@@ -149,10 +166,12 @@ class Editor:
             reference_text = format_references_section(references, reference_info, reference_titles)
             logger.info(f"Added {len(references)} references during compilation")
         
+        self._reference_text = reference_text
+
         # Create LCEL chain for compilation
         compile_prompt = ChatPromptTemplate.from_messages([
-            ("system", EDITOR_SYSTEM_MESSAGE),
-            ("user", COMPILE_CONTENT_PROMPT)
+            ("system", self.template.editor_system_message()),
+            ("user", self.template.compile_prompt())
         ])
         
         chain = compile_prompt | self.llm | StrOutputParser()
@@ -178,8 +197,8 @@ class Editor:
         """Sweep the content for any redundant information using LCEL streaming and yield events."""
         # Create LCEL chain for content sweep
         sweep_prompt = ChatPromptTemplate.from_messages([
-            ("system", CONTENT_SWEEP_SYSTEM_MESSAGE),
-            ("user", CONTENT_SWEEP_PROMPT)
+            ("system", self.template.sweep_system_message()),
+            ("user", self.template.sweep_prompt())
         ])
         
         chain = sweep_prompt | self.llm | StrOutputParser()

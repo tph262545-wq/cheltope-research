@@ -4,6 +4,7 @@ from langchain_core.messages import AIMessage
 
 from ..classes import InputState, ResearchState
 from ..classes.state import job_status
+from ..templates import get_template
 
 logger = logging.getLogger(__name__)
 
@@ -14,13 +15,14 @@ class GroundingNode:
         """Initial search and yield events"""
         company = state.get('company', 'Unknown Company')
         job_id = state.get('job_id')
-        msg = f"🎯 Initiating research for {company}...\n"
+        template = get_template(state.get('report_template'))
+        msg = f"🎯 Initiating {template.label.lower()} research for {company}...\n"
         
         # Emit initialization event
         event = {
             "type": "research_init",
             "company": company,
-            "message": f"Initiating research for {company}",
+            "message": f"Initiating {template.label.lower()} research for {company}",
             "step": "Initializing"
         }
         
@@ -50,6 +52,7 @@ class GroundingNode:
             "hq_location": state.get('hq_location'),
             "industry": state.get('industry'),
             "job_id": state.get('job_id'),
+            "report_template": template.id,
             # Initialize research fields
             "messages": [AIMessage(content=msg)],
             "site_scrape": site_scrape
