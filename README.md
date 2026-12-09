@@ -65,6 +65,9 @@ The UI connects with `VITE_API_URL` and receives updates from `GET /research/{jo
 
    ```env
    OPENROUTER_API_KEY=your_openrouter_key
+   # Optional. Defaults to OpenRouter. Example for another OpenAI-compatible endpoint:
+   # LLM_BASE_URL=https://api.experientiallabs.ai/v1
+   # OPENROUTER_MODEL=gpt-6-luna:free
    TAVILY_API_KEY=your_tavily_key
    # Vite runs on another origin. The public demo uses https://research.cheltope.online instead.
    CORS_ORIGINS=http://localhost:5174
@@ -151,7 +154,8 @@ curl -X POST http://localhost:8000/research \
 | --- | --- | --- |
 | `TAVILY_API_KEY` | No | Server search key. When set, the form can be submitted without a visitor key. |
 | `OPENROUTER_API_KEY` | No* | All LLM steps via OpenRouter. Users can supply a key in Settings instead. |
-| `OPENROUTER_MODEL` | No | Default OpenRouter model (`google/gemini-3.8-flash` if unset). |
+| `OPENROUTER_MODEL` | No | Default model (`google/gemini-3.8-flash` if unset). With a custom base URL, use that endpoint's model id, for example `gpt-6-luna:free`. |
+| `LLM_BASE_URL` | No | OpenAI-compatible API base. Defaults to OpenRouter (`https://openrouter.ai/api/v1`). Example: `https://api.experientiallabs.ai/v1`. |
 | `OPENAI_API_KEY` | No* | Research and editing when no OpenRouter key is available. |
 | `GEMINI_API_KEY` | No | Briefing synthesis when no OpenRouter key is available. |
 | `MONGODB_URI` | No | Job and report persistence. |
