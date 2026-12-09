@@ -10,16 +10,20 @@ from pathlib import Path
 import httpx
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.graph import Graph
 from backend.llm import DEFAULT_OPENROUTER_MODEL, OPENROUTER_BASE_URL
+from backend.rate_limit import client_ip, rate_limiter, server_has_llm, server_has_tavily
+from backend.report_format import append_disclaimer
 from backend.services.mongodb import MongoDBService
 from backend.services.pdf_service import PDFService
 from backend.classes.state import EventQueue, job_status
+from backend.templates import UnknownReportTemplate, normalize_template_id, public_templates
 
 # Load environment variables from .env file at startup
 env_path = Path(__file__).parent / '.env'
@@ -32,12 +36,34 @@ logger.setLevel(logging.INFO)
 console_handler = logging.StreamHandler()
 logger.addHandler(console_handler)
 
-app = FastAPI(title="Tavily Company Research API")
+def _public_app_origin() -> str:
+    return (os.getenv("PUBLIC_APP_URL") or "https://research.cheltope.online").strip().rstrip("/")
+
+
+def _parse_cors_origins() -> list[str]:
+    """Browser origins allowed to call the API.
+
+    Unset CORS_ORIGINS allows PUBLIC_APP_URL (the public demo). Set CORS_ORIGINS=*
+    for local development, or a comma-separated list for extra origins.
+    """
+    raw = os.getenv("CORS_ORIGINS")
+    if raw is None or raw.strip() == "":
+        return [_public_app_origin()]
+    if raw.strip() == "*":
+        return ["*"]
+    origins = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    return origins or [_public_app_origin()]
+
+
+CORS_ORIGINS = _parse_cors_origins()
+UI_DIST = Path(__file__).parent / "ui" / "dist"
+
+app = FastAPI(title="Cheltope Company Research API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=CORS_ORIGINS != ["*"],
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
@@ -59,23 +85,62 @@ class ResearchRequest(BaseModel):
     tavily_api_key: str | None = None
     openrouter_api_key: str | None = None
     model: str | None = None
+    report_template: str | None = None
 
 class PDFGenerationRequest(BaseModel):
     report_content: str
     company_name: str | None = None
 
+def _serve_ui() -> bool:
+    flag = os.getenv("SERVE_UI", "").strip().lower()
+    return flag in {"1", "true", "yes"} and (UI_DIST / "index.html").is_file()
+
 @app.options("/research")
 async def preflight():
-    response = JSONResponse(content=None, status_code=200)
-    response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-    return response
+    return JSONResponse(content=None, status_code=200)
+
+def _credential_status() -> dict:
+    """Booleans only. Key values never leave the server."""
+    return {
+        "server_tavily": server_has_tavily(),
+        "server_llm": server_has_llm(),
+        "openrouter_configured": bool((os.getenv("OPENROUTER_API_KEY") or "").strip()),
+        "openai_configured": bool((os.getenv("OPENAI_API_KEY") or "").strip()),
+    }
 
 @app.post("/research")
-async def research(data: ResearchRequest):
+async def research(data: ResearchRequest, request: Request):
     try:
-        logger.info(f"Received research request for {data.company}")
+        try:
+            template_id = normalize_template_id(data.report_template)
+        except UnknownReportTemplate as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        tavily_key = (data.tavily_api_key or "").strip() or None
+        openrouter_key = (data.openrouter_api_key or "").strip() or None
+        if not tavily_key and not server_has_tavily():
+            raise HTTPException(
+                status_code=400,
+                detail="Add a Tavily API key, or configure TAVILY_API_KEY on the server.",
+            )
+        if not openrouter_key and not server_has_llm():
+            raise HTTPException(
+                status_code=400,
+                detail="Add an OpenRouter API key in Settings, or configure OPENROUTER_API_KEY or OPENAI_API_KEY on the server.",
+            )
+        data = data.model_copy(update={
+            "tavily_api_key": tavily_key,
+            "openrouter_api_key": openrouter_key,
+        })
+
+        allowed, limit_message = rate_limiter.allow(client_ip(request))
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": limit_message, "message": limit_message},
+            )
+
+        logger.info(f"Received {template_id} research request for {data.company}")
         job_id = str(uuid.uuid4())
 
         # Create the job before starting the background task. The SSE endpoint
@@ -84,25 +149,25 @@ async def research(data: ResearchRequest):
         job_status[job_id].update({
             "status": "pending",
             "company": data.company,
+            "report_template": template_id,
             "last_update": datetime.now().isoformat(),
         })
-        asyncio.create_task(process_research(job_id, data))
+        asyncio.create_task(process_research(job_id, data, template_id))
 
-        response = JSONResponse(content={
+        return JSONResponse(content={
             "status": "accepted",
             "job_id": job_id,
+            "report_template": template_id,
             "message": "Research started. Connect to /research/{job_id}/stream for updates."
         })
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-        return response
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error initiating research: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
-async def process_research(job_id: str, data: ResearchRequest):
+async def process_research(job_id: str, data: ResearchRequest, template_id: str):
     """Process research request asynchronously and store results"""
     try:
         if mongodb:
@@ -121,6 +186,7 @@ async def process_research(job_id: str, data: ResearchRequest):
             tavily_api_key=data.tavily_api_key,
             openrouter_api_key=data.openrouter_api_key,
             model=data.model,
+            report_template=template_id,
         )
 
         final_state = {}
@@ -175,16 +241,30 @@ async def process_research(job_id: str, data: ResearchRequest):
         if mongodb:
             mongodb.update_job(job_id=job_id, status="failed", error=str(e))
 
+@app.get("/health")
+async def health():
+    return {
+        "message": "Alive",
+        "product": "Cheltope Company Research",
+        **_credential_status(),
+    }
+
 @app.get("/")
 async def ping():
-    return {"message": "Alive"}
+    if _serve_ui():
+        return FileResponse(UI_DIST / "index.html")
+    return {"message": "Alive", "product": "Cheltope Company Research"}
+
+@app.get("/templates")
+async def list_templates():
+    """Report templates the UI can offer. Prompts stay on the server."""
+    return {"templates": public_templates()}
 
 @app.get("/config")
 async def get_config():
     """Report which LLM credentials the server already has, without exposing them."""
     return {
-        "openrouter_configured": bool(os.getenv("OPENROUTER_API_KEY")),
-        "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
+        **_credential_status(),
         "default_model": os.getenv("OPENROUTER_MODEL") or DEFAULT_OPENROUTER_MODEL,
     }
 
@@ -334,7 +414,8 @@ async def get_research_report(job_id: str):
 async def generate_pdf(data: PDFGenerationRequest):
     """Generate a PDF from markdown content and stream it to the client."""
     try:
-        success, result = pdf_service.generate_pdf_stream(data.report_content, data.company_name)
+        report_content = append_disclaimer(data.report_content)
+        success, result = pdf_service.generate_pdf_stream(report_content, data.company_name)
         if success:
             pdf_buffer, filename = result
             return StreamingResponse(
@@ -349,5 +430,8 @@ async def generate_pdf(data: PDFGenerationRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+if _serve_ui():
+    app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
+
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))

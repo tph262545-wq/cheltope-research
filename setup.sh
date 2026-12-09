@@ -12,7 +12,7 @@ version_compare() {
     echo "$@" | awk -F. '{ printf("%d%03d%03d%03d\n", $1,$2,$3,$4); }'
 }
 
-echo -e "${BOLD}🚀 Welcome to the Agentic Company Researcher Setup!${NC}\n"
+echo -e "${BOLD}🚀 Welcome to Cheltope Company Research setup${NC}\n"
 
 # Check if uv is installed
 echo -e "${BLUE}Checking for uv (Python package installer)...${NC}"
@@ -229,7 +229,7 @@ if [[ $start_servers =~ ^[Yy]$ ]]; then
     cd ..
 
     echo -e "\n${GREEN}Servers are starting up! The application will be available at:${NC}"
-    echo -e "${BOLD}http://localhost:5173${NC}"
+    echo -e "${BOLD}http://localhost:5174${NC}"
 
     # Add trap to handle script termination
     trap 'kill $backend_pid $frontend_pid 2>/dev/null' EXIT
@@ -245,10 +245,10 @@ else
     echo -e "\n2. In a new terminal, start the frontend:"
     echo "   cd ui"
     echo "   npm run dev"
-    echo -e "\n3. Access the application at ${BOLD}http://localhost:5173${NC}"
+    echo -e "\n3. Access the application at ${BOLD}http://localhost:5174${NC}"
 fi
 
 echo -e "\n${BOLD}Need help?${NC}"
 echo "- Documentation: README.md"
-echo "- Issues: https://github.com/guy-hartstein/company-research-agent/issues"
+echo "- Issues: https://github.com/tph262545-wq/cheltope-research/issues"
 echo -e "\n${GREEN}Happy researching! 🚀${NC}"

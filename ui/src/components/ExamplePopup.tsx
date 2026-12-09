@@ -68,23 +68,33 @@ export const EXAMPLE_COMPANIES = [
   { name: "Atlassian", url: "atlassian.com", hq: "Sydney, Australia", industry: "Collaboration Software" }
 ];
 
-export type ExampleCompany = typeof EXAMPLE_COMPANIES[0];
+export interface ExampleCompany {
+  name: string;
+  url: string;
+  hq: string;
+  industry: string;
+  logo?: boolean;
+}
 
 export interface ExamplePopupProps {
   visible: boolean;
+  examples?: ExampleCompany[];
+  hint?: string;
   onExampleSelect: (example: ExampleCompany) => void;
 
 }
 
 // Keep suggestions in the document flow on both desktop and mobile.
-const ExamplePopup = ({ visible, onExampleSelect }: ExamplePopupProps) => {
+const ExamplePopup = ({ visible, examples = EXAMPLE_COMPANIES, hint = "Try researching", onExampleSelect }: ExamplePopupProps) => {
   if (!visible) return null;
   return (
     <div className="example-suggestions">
-      <span>Try researching</span>
-      {EXAMPLE_COMPANIES.map((company) => (
+      <span>{hint}</span>
+      {examples.map((company) => (
         <button key={company.name} type="button" className="example-chip" onClick={() => onExampleSelect(company)}>
-          <img src={`/company-logos/${company.name.toLowerCase()}.png`} alt="" width="20" height="20" className="company-logo" />
+          {company.logo !== false && (
+            <img src={`/company-logos/${company.name.toLowerCase()}.png`} alt="" width="20" height="20" className="company-logo" />
+          )}
           {company.name}<ArrowRight size={12} aria-hidden="true" />
         </button>
       ))}

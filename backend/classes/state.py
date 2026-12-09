@@ -10,6 +10,7 @@ class InputState(TypedDict, total=False):
     hq_location: NotRequired[str]
     industry: NotRequired[str]
     job_id: NotRequired[str]
+    report_template: NotRequired[str]
 
 class ResearchState(InputState):
     site_scrape: Dict[str, Any]

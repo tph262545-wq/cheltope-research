@@ -6,6 +6,8 @@ from typing import Dict, List
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     ListFlowable,
     ListItem,
@@ -17,6 +19,36 @@ from reportlab.platypus import (
 from .references import extract_link_info
 
 logger = logging.getLogger(__name__)
+
+_PDF_FONT_READY = False
+
+
+def pdf_body_font() -> tuple[str, str]:
+    """Return (regular, bold) font names. DejaVu keeps Vietnamese disclaimer text intact."""
+    global _PDF_FONT_READY
+    regular_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    if os.path.exists(regular_path) and os.path.exists(bold_path):
+        if not _PDF_FONT_READY:
+            pdfmetrics.registerFont(TTFont("DejaVu", regular_path))
+            pdfmetrics.registerFont(TTFont("DejaVu-Bold", bold_path))
+            pdfmetrics.registerFontFamily(
+                "DejaVu",
+                normal="DejaVu",
+                bold="DejaVu-Bold",
+                italic="DejaVu",
+                boldItalic="DejaVu-Bold",
+            )
+            _PDF_FONT_READY = True
+        return "DejaVu", "DejaVu-Bold"
+    return "Helvetica", "Helvetica-Bold"
+
+
+def _pdf_text(text: str, unicode_font: bool) -> str:
+    """Keep Unicode when a TTF is registered; otherwise stay inside the core PDF encoding."""
+    if unicode_font:
+        return text
+    return text.encode("latin-1", "replace").decode("latin-1")
 
 def clean_text(text: str) -> str:
     """Clean up text by replacing escaped quotes and other special characters."""
@@ -51,13 +83,16 @@ def generate_pdf_from_md(markdown_content: str, output_pdf) -> None:
             bottomMargin=40
         )
         
-        # Setup styles
+        # Setup styles. DejaVu is used when installed so the Vietnamese disclaimer renders.
         styles = getSampleStyleSheet()
+        body_font, bold_font = pdf_body_font()
+        unicode_font = body_font != "Helvetica"
         
         # Custom styles
         title_style = ParagraphStyle(
             'Title',
             parent=styles['Heading1'],
+            fontName=bold_font,
             fontSize=20,
             textColor=colors.black,
             spaceAfter=12
@@ -70,12 +105,13 @@ def generate_pdf_from_md(markdown_content: str, output_pdf) -> None:
             textColor=colors.black,
             spaceBefore=12,
             spaceAfter=6,
-            fontName='Helvetica-Bold'
+            fontName=bold_font
         )
         
         heading3_style = ParagraphStyle(
             'Heading3',
             parent=styles['Heading3'],
+            fontName=bold_font,
             fontSize=12,
             textColor=colors.black,
             spaceBefore=10,
@@ -85,6 +121,7 @@ def generate_pdf_from_md(markdown_content: str, output_pdf) -> None:
         normal_style = ParagraphStyle(
             'Normal',
             parent=styles['Normal'],
+            fontName=body_font,
             fontSize=10,
             textColor=colors.black,
             spaceBefore=2,
@@ -94,6 +131,7 @@ def generate_pdf_from_md(markdown_content: str, output_pdf) -> None:
         list_item_style = ParagraphStyle(
             'ListItem',
             parent=styles['Normal'],
+            fontName=body_font,
             fontSize=10,
             textColor=colors.black,
             spaceBefore=2,
@@ -115,7 +153,7 @@ def generate_pdf_from_md(markdown_content: str, output_pdf) -> None:
         list_items = []
         
         while i < len(lines):
-            line = lines[i].strip()
+            line = _pdf_text(lines[i].strip(), unicode_font)
             
             # Skip empty lines
             if not line:

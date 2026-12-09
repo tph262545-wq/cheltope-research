@@ -40,6 +40,7 @@ export type ResearchStatusProps = {
 };
 
 export type ResearchQueriesProps = {
+  sections?: Array<{ key: string; label: string }>;
   queries: Array<{
     text: string;
     number: number;

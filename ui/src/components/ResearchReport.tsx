@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { Check, Copy, Download, Loader2 } from 'lucide-react';
 import type { GlassStyle, AnimationStyle } from '../types';
 import { useSmoothText } from '../hooks/useSmooth';
+import { DISCLAIMER_DETAIL, DISCLAIMER_NOTE } from '../templates';
 
 interface ResearchReportProps {
   output: {
@@ -48,6 +49,10 @@ const ResearchReport = ({
     <div 
       className={`${glassStyle.card} ${fadeInAnimation.fadeIn} ${isResetting ? 'opacity-0 transform -translate-y-4' : 'opacity-100 transform translate-y-0'} font-sans`}
     >
+      <aside className="disclaimer-banner" role="note">
+        <strong>{DISCLAIMER_NOTE}</strong>
+        <span> {DISCLAIMER_DETAIL}</span>
+      </aside>
       {isStreaming && (
         <div className="flex items-center gap-2 mb-4 px-4 py-2 bg-[#2677FF]/10 rounded-lg border border-[#2677FF]/20">
           <Loader2 className="h-4 w-4 animate-spin" style={{ stroke: loaderColor }} />

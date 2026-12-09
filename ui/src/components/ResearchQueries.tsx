@@ -14,13 +14,21 @@ const QueryItem = ({ text, isStreaming }: { text: string; isStreaming: boolean }
   );
 };
 
+const DEFAULT_SECTIONS = [
+  { key: 'company', label: 'Company' },
+  { key: 'industry', label: 'Industry' },
+  { key: 'financial', label: 'Financial' },
+  { key: 'news', label: 'News' },
+];
+
 const ResearchQueries = ({
   queries,
   streamingQueries,
   isExpanded,
   onToggleExpand,
   isResetting,
-  glassStyle
+  glassStyle,
+  sections = DEFAULT_SECTIONS,
 }: ResearchQueriesProps) => {
   const glassCardStyle = `${glassStyle} rounded-2xl p-6`;
 
@@ -48,10 +56,12 @@ const ResearchQueries = ({
         isExpanded ? 'mt-4 max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'
       }`}>
         <div className="grid grid-cols-2 gap-4">
-          {['company', 'industry', 'financial', 'news'].map((category) => (
+          {sections.map((section) => {
+            const category = section.key;
+            return (
             <div key={category} className={`${glassStyle} rounded-xl p-3`}>
-              <h3 className="text-base font-medium text-gray-900 mb-3 capitalize">
-                {category.charAt(0).toUpperCase() + category.slice(1)} Queries
+              <h3 className="text-base font-medium text-gray-900 mb-3">
+                {section.label} queries
               </h3>
               <div className="space-y-2">
                 {/* Streaming and completed queries share a key per query number, so a query
@@ -71,13 +81,14 @@ const ResearchQueries = ({
                   ))}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
       
       {!isExpanded && (
         <div className="mt-2 text-sm text-gray-600">
-          {queries.length} queries generated across {['company', 'industry', 'financial', 'news'].length} categories
+          {queries.length} queries generated across {sections.length} categories
         </div>
       )}
     </div>

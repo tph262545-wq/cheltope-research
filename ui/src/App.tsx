@@ -13,8 +13,18 @@ import type { ResearchOutput, ResearchStatusType } from './types';
 import { useLLMSettings, type ServerConfig } from './settings';
 import { fallbackModelName, providerOf, type ModelInfo } from './models';
 import { glassStyle, fadeInAnimation } from './styles';
+import { apiBaseUrl, UPSTREAM_URL } from './config';
+import {
+  DISCLAIMER_DETAIL,
+  DISCLAIMER_NOTE,
+  FALLBACK_TEMPLATES,
+  findTemplate,
+  templateFromApi,
+  withDisclaimer,
+  type ReportTemplateInfo,
+} from './templates';
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_URL = apiBaseUrl();
 
 function App() {
 
@@ -49,6 +59,9 @@ function App() {
   const [isBriefingExpanded, setIsBriefingExpanded] = useState(true);
   const [hasScrolledToStatus, setHasScrolledToStatus] = useState(false);
   const [isReportStreaming, setIsReportStreaming] = useState(false);
+  const [templates, setTemplates] = useState<ReportTemplateInfo[]>(FALLBACK_TEMPLATES);
+  const [reportTemplateId, setReportTemplateId] = useState("company");
+  const activeTemplateRef = useRef<ReportTemplateInfo>(FALLBACK_TEMPLATES[0]);
 
   // LLM settings (OpenRouter key + model), server capabilities, and the OpenRouter model catalog
   const [llmSettings, updateLlmSettings] = useLLMSettings();
@@ -59,6 +72,15 @@ function App() {
   const [modelsError, setModelsError] = useState<string | null>(null);
 
   useEffect(() => {
+    fetch(`${API_URL}/templates`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.templates) && data.templates.length > 0) {
+          setTemplates(data.templates.map(templateFromApi));
+        }
+      })
+      .catch(() => undefined);
+
     fetch(`${API_URL}/config`)
       .then((response) => (response.ok ? response.json() : null))
       .then(setServerConfig)
@@ -77,6 +99,7 @@ function App() {
   const selectedModel = llmSettings.model || serverConfig?.default_model || 'google/gemini-3.8-flash';
   const selectedModelInfo = models.find((model) => model.id === selectedModel);
   const hasLlmProvider = !!llmSettings.openrouterApiKey.trim()
+    || !!serverConfig?.server_llm
     || !!serverConfig?.openrouter_configured
     || !!serverConfig?.openai_configured;
   // Only nag once we know the server has no key of its own
@@ -292,9 +315,10 @@ function App() {
         } else if (data.type === 'briefing_start') {
           // Show briefing generation starting
           setCurrentPhase('briefing');
+          const sectionLabel = activeTemplateRef.current.sections.find((section) => section.key === data.category)?.label || data.category;
           setStatus({
             step: 'Generating briefings',
-            message: `Creating ${data.category} briefing from ${data.total_docs} documents`
+            message: `Creating ${sectionLabel} briefing from ${data.total_docs} documents`
           });
           // Collapse enrichment section when moving to briefing
           setTimeout(() => {
@@ -304,9 +328,10 @@ function App() {
         } else if (data.type === 'briefing_complete') {
           // Show briefing completion and mark category as complete
           setCurrentPhase('briefing');
+          const sectionLabel = activeTemplateRef.current.sections.find((section) => section.key === data.category)?.label || data.category;
           setStatus({
             step: 'Briefing complete',
-            message: `${data.category} briefing generated (${data.content_length} characters)`
+            message: `${sectionLabel} briefing generated (${data.content_length} characters)`
           });
           // Mark briefing as complete for this category
           if (data.category) {
@@ -394,6 +419,7 @@ function App() {
     companyHq: string;
     companyIndustry: string;
     tavilyApiKey: string;
+    reportTemplate: string;
   }) => {
 
     // Clear any existing errors first
@@ -418,6 +444,9 @@ function App() {
 
     setIsResearching(true);
     setOriginalCompanyName(formData.companyName);
+    const submittedTemplate = findTemplate(templates, formData.reportTemplate || reportTemplateId);
+    activeTemplateRef.current = submittedTemplate;
+    setReportTemplateId(submittedTemplate.id);
     setStatus({
       step: "Processing",
       message: "Starting research..."
@@ -438,9 +467,10 @@ function App() {
         company_url: formattedCompanyUrl,
         industry: formData.companyIndustry || undefined,
         hq_location: formData.companyHq || undefined,
-        tavily_api_key: formData.tavilyApiKey.trim(),
+        tavily_api_key: formData.tavilyApiKey.trim() || undefined,
         openrouter_api_key: llmSettings.openrouterApiKey.trim() || undefined,
         model: selectedModel,
+        report_template: submittedTemplate.id,
       };
 
       const response = await fetch(url, {
@@ -455,7 +485,12 @@ function App() {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const payload = await response.json().catch(() => null);
+        const detail = payload?.message || payload?.detail;
+        if (response.status === 429) {
+          throw new Error(typeof detail === "string" ? detail : "Too many research requests. Please try again later.");
+        }
+        throw new Error(typeof detail === "string" ? detail : `HTTP error! status: ${response.status}`);
       }
 
       const data = await response.json();
@@ -524,7 +559,7 @@ function App() {
     if (!output?.details?.report) return;
     
     try {
-      await navigator.clipboard.writeText(output.details.report);
+      await navigator.clipboard.writeText(withDisclaimer(output.details.report));
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000); // Reset after 2 seconds
     } catch (err) {
@@ -537,7 +572,7 @@ function App() {
   return (
     <div className="app-shell">
       <div className="landscape-background" aria-hidden="true">
-        <img src="/tavily-landscape.webp" alt="" />
+        <div className="landscape-wash" />
         <div className="landscape-fade-top" />
         <div className="landscape-fade-bottom" />
       </div>
@@ -548,6 +583,7 @@ function App() {
           modelProvider={selectedModelInfo?.provider ?? providerOf(selectedModel)}
           needsSetup={needsLlmSetup}
           onOpenSettings={() => setIsSettingsOpen(true)}
+          description={findTemplate(templates, reportTemplateId).hero}
         />
 
         {/* Form Section */}
@@ -556,6 +592,10 @@ function App() {
           isResearching={isResearching}
           glassStyle={glassStyle}
           loaderColor={loaderColor}
+          templates={templates}
+          templateId={reportTemplateId}
+          onTemplateChange={setReportTemplateId}
+          serverTavily={!!serverConfig?.server_tavily}
         />
 
         {/* Error Message */}
@@ -604,6 +644,7 @@ function App() {
         {(currentPhase === 'briefing' || currentPhase === 'complete') && (
           <ResearchBriefings
             briefingStatus={briefingStatus}
+            sections={activeTemplateRef.current.sections}
             isExpanded={isBriefingExpanded}
             onToggleExpand={() => setIsBriefingExpanded(!isBriefingExpanded)}
             isResetting={isResetting}
@@ -614,6 +655,7 @@ function App() {
         {(currentPhase === 'enrichment' || currentPhase === 'briefing' || currentPhase === 'complete') && enrichmentCounts && (
           <CurationExtraction
             enrichmentCounts={enrichmentCounts}
+            sections={activeTemplateRef.current.sections}
             isExpanded={isEnrichmentExpanded}
             onToggleExpand={() => setIsEnrichmentExpanded(!isEnrichmentExpanded)}
             isResetting={isResetting}
@@ -626,16 +668,22 @@ function App() {
           <ResearchQueries
             queries={queries}
             streamingQueries={streamingQueries}
+            sections={activeTemplateRef.current.sections}
             isExpanded={isQueriesExpanded}
             onToggleExpand={() => setIsQueriesExpanded(!isQueriesExpanded)}
             isResetting={isResetting}
             glassStyle={glassStyle.card}
           />
         )}
-        <footer className="demo-footer">
-          <a className="search-api-link" href="https://docs.tavily.com/documentation/api-reference/endpoint/search" target="_blank" rel="noopener noreferrer">
-            Search API docs <span aria-hidden="true">↗</span>
-          </a>
+        <footer className="site-footer">
+          <p className="disclaimer-footer">
+            <strong>{DISCLAIMER_NOTE}</strong> {DISCLAIMER_DETAIL}
+          </p>
+          <p className="attribution">
+            Cheltope Company Research is based on{" "}
+            <a href={UPSTREAM_URL} target="_blank" rel="noopener noreferrer">Company Research Agent</a>{" "}
+            by guy-hartstein, Apache-2.0.
+          </p>
         </footer>
       </div>
       <SettingsPanel

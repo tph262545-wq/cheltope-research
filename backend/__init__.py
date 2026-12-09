@@ -1,4 +1,4 @@
-"""Backend package for tavily-company-research."""
+"""Backend package for Cheltope Company Research."""
 
 import logging
 import os

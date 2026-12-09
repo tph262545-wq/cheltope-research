@@ -1,7 +1,8 @@
 {
-  "name": "tavily-company-research-ui",
+  "name": "cheltope-company-research-ui",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "description": "Cheltope Company Research web interface",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,6 +21,7 @@
     "serve": "^14.2.6"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
     "@types/google.maps": "^3.58.1",
     "@types/node": "^22.13.9",
     "@types/react": "^18.2.56",

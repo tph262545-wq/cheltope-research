@@ -103,7 +103,10 @@ const SettingsPanel = ({
         <div className="settings-body">
           <section className="settings-section">
             <div className="settings-section-heading">
-              <label htmlFor="openrouterApiKey">OpenRouter API key</label>
+              <label htmlFor="openrouterApiKey">
+                OpenRouter API key
+                {serverConfig?.server_llm ? <span className="optional-label"> Optional</span> : null}
+              </label>
               <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="settings-link">
                 Get a key <ArrowUpRight size={13} />
               </a>
@@ -119,7 +122,7 @@ const SettingsPanel = ({
                 value={settings.openrouterApiKey}
                 onChange={(event) => onChange({ openrouterApiKey: event.target.value })}
                 className="research-input settings-key-input"
-                placeholder={serverConfig?.openrouter_configured ? 'Using key from server .env' : 'sk-or-v1-…'}
+                placeholder={serverConfig?.server_llm ? 'Leave blank to use the server key' : 'sk-or-v1-…'}
               />
               <button
                 type="button"
@@ -133,7 +136,7 @@ const SettingsPanel = ({
             <div className="settings-key-status">
               {hasBrowserKey ? (
                 <span className="status-pill status-pill--ok">Saved in this browser</span>
-              ) : serverConfig?.openrouter_configured ? (
+              ) : serverConfig?.server_llm ? (
                 <span className="status-pill status-pill--ok"><Server size={12} /> Using server key</span>
               ) : (
                 <span className="status-pill status-pill--warn">Not set</span>
@@ -146,8 +149,9 @@ const SettingsPanel = ({
             </div>
             {!hasBrowserKey && (
               <p className="settings-help">
-                One OpenRouter key gives access to hundreds of models — no separate OpenAI or Gemini keys needed.
-                {' '}A key pasted here is stored only in this browser and sent with your research requests.
+                {serverConfig?.server_llm
+                  ? "The server already has an LLM key, so research runs without one here. A key pasted here is stored only in this browser and overrides the server key for your requests."
+                  : "One OpenRouter key gives access to hundreds of models — no separate OpenAI or Gemini keys needed. A key pasted here is stored only in this browser and sent with your research requests."}
               </p>
             )}
           </section>

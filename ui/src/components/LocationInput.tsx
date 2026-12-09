@@ -5,6 +5,7 @@ interface LocationInputProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  placeholder?: string;
 }
 
 declare global {
@@ -14,7 +15,7 @@ declare global {
   }
 }
 
-const LocationInput = ({ value, onChange, className }: LocationInputProps) => {
+const LocationInput = ({ value, onChange, className, placeholder = "City, Country" }: LocationInputProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteElementRef = useRef<any>(null);
   const [isApiLoaded, setIsApiLoaded] = useState(false);
@@ -239,7 +240,7 @@ const LocationInput = ({ value, onChange, className }: LocationInputProps) => {
           }
         }}
         className={`${className} !font-sans`}
-        placeholder="City, Country"
+        placeholder={placeholder}
       />
     </div>
   );
